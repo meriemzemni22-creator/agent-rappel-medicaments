@@ -1558,11 +1558,11 @@ function stopBell() {
       document.getElementById("titre-alerte").textContent = "Heure de prendre votre médicament";
       document.getElementById("boutons-question").style.display = "flex";
       document.getElementById("bouton-continuer").style.display = "none";
-      document.getElementById("voile-alerte").classList.add("visible");
+      document.getElementById("voile-alerte").classList.add("visible");ringBellTimes(3, 850);
     }
 
     function fermerAlerte() {
-      document.getElementById("voile-alerte").classList.remove("visible");
+      document.getElementById("voile-alerte").classList.remove("visible");stopBell();
       alerteCourante = null;
       choixEnAttente = null;
     }
