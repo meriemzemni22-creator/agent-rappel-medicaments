@@ -1243,9 +1243,72 @@ HTML_TEMPLATE = """
     const forcerProfil = {{ 'true' if forcer_profil else 'false' }};
     const civilitePatient = {{ civilite_patient | tojson }};
     const maladiePatient = {{ (profil['maladie'] if profil else '') | tojson }};
-    let alerteCourante = null;
+    let alerteCourante = null;ringBellTimes(3, 850);
+
     let choixEnAttente = null;
     const alertesIgnorees = new Set();
+let bellAudioCtx = null;
+let bellRepeatTimer = null;
+
+function playBellSound() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+
+  if (!bellAudioCtx) {
+    bellAudioCtx = new AudioCtx();
+  }
+  if (bellAudioCtx.state === "suspended") {
+    bellAudioCtx.resume();
+  }
+
+  const now = bellAudioCtx.currentTime;
+  const partials = [
+    { freq: 587.33, gain: 0.30, decay: 1.9 },
+    { freq: 1174.66, gain: 0.15, decay: 1.3 },
+    { freq: 1760.0, gain: 0.09, decay: 0.8 },
+    { freq: 2489.02, gain: 0.05, decay: 0.45 }
+  ];
+
+  partials.forEach((p) => {
+    const osc = bellAudioCtx.createOscillator();
+    const gain = bellAudioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(p.freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(p.gain, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+
+    osc.connect(gain);
+    gain.connect(bellAudioCtx.destination);
+
+    osc.start(now);
+    osc.stop(now + p.decay + 0.05);
+  });
+}
+
+function ringBellTimes(times = 3, intervalMs = 850) {
+  stopBell();
+  playBellSound();
+  let count = 1;
+  bellRepeatTimer = setInterval(() => {
+    if (count >= times) {
+      clearInterval(bellRepeatTimer);
+      bellRepeatTimer = null;
+      return;
+    }
+    playBellSound();
+    count++;
+  }, intervalMs);
+}
+
+function stopBell() {
+  if (bellRepeatTimer) {
+    clearInterval(bellRepeatTimer);
+    bellRepeatTimer = null;
+  }
+}
 
     const BASE_MALADIES = [
       {
