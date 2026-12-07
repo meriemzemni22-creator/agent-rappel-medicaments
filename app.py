@@ -1,3 +1,4 @@
+
 from datetime import datetime
 import os
 import sqlite3
@@ -51,13 +52,20 @@ HTML_PAGE = """
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rappel Médicaments</title>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 720px; margin: 30px auto; padding: 0 16px; background: #f6f8fa; color: #1f2328; }
-    .card { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+    body { font-family: Arial, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; background: #f6f8fa; color: #1f2328; }
+    .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .nav button { background: #eaeef2; color: #1f2328; border: 1px solid #d0d7de; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    .nav button.actif { background: #1f883d; color: #fff; border-color: #1f883d; }
+    .card { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; padding: 18px; margin-bottom: 16px; display: none; }
+    .card.visible { display: block; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
     input, select, button { padding: 8px 10px; border-radius: 6px; border: 1px solid #c6cdd5; font-size: 14px; }
-    button { background: #1f883d; color: #fff; border: none; cursor: pointer; font-weight: bold; }
-    button.secondary { background: #57606a; }
-    .med-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eef2f6; }
+    button.primaire { background: #1f883d; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+    button.secondaire { background: #57606a; color: #fff; border: none; cursor: pointer; }
+    button.supprimer { background: #cf222e; color: #fff; border: none; cursor: pointer; }
+    .med-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #eef2f6; }
+    .med-actions { display: flex; gap: 6px; }
+    .resume-box { background: #f6f8fa; border: 1px solid #d8dee4; border-radius: 6px; padding: 12px; margin-top: 10px; }
     #voile-alerte { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); align-items: center; justify-content: center; z-index: 999; }
     #voile-alerte.visible { display: flex; }
     .boite-alerte { background: #fff; padding: 22px; border-radius: 10px; max-width: 420px; width: 90%; text-align: center; }
@@ -66,8 +74,26 @@ HTML_PAGE = """
 <body>
   <h2>Rappel de médicaments</h2>
 
-  <div class="card">
-    <h3>1. Profil patient</h3>
+  <div class="nav">
+    <button type="button" id="tab-accueil" class="actif" onclick="allerEtape('accueil')">Accueil</button>
+    <button type="button" id="tab-profil" onclick="allerEtape('profil')">Profil</button>
+    <button type="button" id="tab-medicaments" onclick="allerEtape('medicaments')">Médicaments</button>
+  </div>
+
+  <!-- Étape 1 : Accueil -->
+  <section id="etape-accueil" class="card visible">
+    <h3>Page d'accueil</h3>
+    <p>Bienvenue sur votre espace de suivi des prises de médicaments.</p>
+    <div id="resume-accueil" class="resume-box">Chargement...</div>
+    <div class="row" style="margin-top: 14px;">
+      <button type="button" class="primaire" onclick="allerEtape('profil')">Gérer le profil</button>
+      <button type="button" class="secondaire" onclick="allerEtape('medicaments')">Voir / ajouter des médicaments</button>
+    </div>
+  </section>
+
+  <!-- Étape 2 : Profil -->
+  <section id="etape-profil" class="card">
+    <h3>Profil patient</h3>
     <form id="form-profil">
       <div class="row">
         <input type="text" id="nom-patient" placeholder="Nom du patient" required>
@@ -77,14 +103,15 @@ HTML_PAGE = """
           <option value="Femme">Femme</option>
         </select>
         <input type="text" id="maladie-patient" placeholder="Maladie / note">
-        <button type="submit">Enregistrer profil</button>
+        <button type="submit" class="primaire">Enregistrer le profil</button>
       </div>
     </form>
-    <div id="info-profil">Aucun profil enregistré.</div>
-  </div>
+    <div id="info-profil" class="resume-box">Aucun profil enregistré.</div>
+  </section>
 
-  <div class="card">
-    <h3>2. Ajouter un médicament</h3>
+  <!-- Étape 3 : Médicaments -->
+  <section id="etape-medicaments" class="card">
+    <h3>Médicaments (triés par heure)</h3>
     <form id="form-med">
       <div class="row">
         <input type="text" id="nom-med" placeholder="Nom du médicament" required>
@@ -94,47 +121,81 @@ HTML_PAGE = """
           <option value="Matin et soir">Matin et soir</option>
           <option value="Selon besoin">Selon besoin</option>
         </select>
-        <button type="submit">Ajouter</button>
+        <button type="submit" class="primaire">Ajouter</button>
       </div>
     </form>
     <div id="liste-meds"></div>
-  </div>
+  </section>
 
+  <!-- Fenêtre d'alerte visuelle (sans son) -->
   <div id="voile-alerte">
     <div class="boite-alerte">
       <h3 id="titre-alerte">Rappel de prise</h3>
       <p id="texte-alerte"></p>
-      <button type="button" onclick="fermerAlerte()">Confirmer / Fermer</button>
+      <button type="button" class="primaire" onclick="fermerAlerte()">Confirmer / Fermer</button>
     </div>
   </div>
 
   <script>
+    let etapeCourante = "accueil";
     let profilActif = null;
+    let medicamentsListe = [];
     let derniereAlerteCle = "";
+
+    function allerEtape(etape) {
+      etapeCourante = etape;
+      ["accueil", "profil", "medicaments"].forEach(nom => {
+        document.getElementById("etape-" + nom).classList.toggle("visible", nom === etape);
+        document.getElementById("tab-" + nom).classList.toggle("actif", nom === etape);
+      });
+    }
+
+    function rendreAffichage() {
+      const infoProfil = document.getElementById("info-profil");
+      if (profilActif) {
+        infoProfil.innerHTML =
+          "<strong>Patient :</strong> " + profilActif.nom +
+          (profilActif.age ? " (" + profilActif.age + " ans)" : "") +
+          " — <strong>Genre :</strong> " + (profilActif.genre || "Homme") +
+          (profilActif.maladie ? "<br><strong>Note / Maladie :</strong> " + profilActif.maladie : "");
+      } else {
+        infoProfil.textContent = "Aucun profil enregistré pour le moment.";
+      }
+
+      const resumeAccueil = document.getElementById("resume-accueil");
+      const nbMeds = medicamentsListe.length;
+      const prochainMed = nbMeds > 0 ? medicamentsListe[0] : null;
+      resumeAccueil.innerHTML =
+        "<strong>Profil actif :</strong> " + (profilActif ? profilActif.nom : "Non défini") + "<br>" +
+        "<strong>Nombre de médicaments :</strong> " + nbMeds + "<br>" +
+        "<strong>Prochaine heure prévue :</strong> " + (prochainMed ? (prochainMed.heure_prevue + " — " + prochainMed.nom) : "Aucun médicament");
+
+      const liste = document.getElementById("liste-meds");
+      liste.innerHTML = "";
+      if (nbMeds === 0) {
+        liste.innerHTML = "<p>Aucun médicament enregistré.</p>";
+        return;
+      }
+
+      medicamentsListe.forEach(m => {
+        const div = document.createElement("div");
+        div.className = "med-item";
+        div.innerHTML =
+          "<span><strong>" + m.heure_prevue + "</strong> — <strong>" + m.nom + "</strong> (" + m.frequence + ")</span>" +
+          "<div class='med-actions'>" +
+            "<button type='button' class='secondaire' onclick='testerAlerte(" + m.id + ")'>Tester</button>" +
+            "<button type='button' class='supprimer' onclick='supprimerMed(" + m.id + ")'>Supprimer</button>" +
+          "</div>";
+        liste.appendChild(div);
+      });
+    }
 
     async function chargerDonnees() {
       const res = await fetch("/api/etat");
       const data = await res.json();
       profilActif = data.profil;
-      const info = document.getElementById("info-profil");
-      if (profilActif) {
-        info.textContent = "Profil : " + profilActif.nom +
-          (profilActif.age ? " (" + profilActif.age + " ans)" : "") +
-          (profilActif.maladie ? " — " + profilActif.maladie : "");
-      } else {
-        info.textContent = "Aucun profil enregistré.";
-      }
-
-      const liste = document.getElementById("liste-meds");
-      liste.innerHTML = "";
-      (data.medicaments || []).forEach(m => {
-        const div = document.createElement("div");
-        div.className = "med-item";
-        div.innerHTML =
-          "<span><strong>" + m.nom + "</strong> à " + m.heure_prevue + " (" + m.frequence + ")</span>" +
-          "<button type='button' class='secondary' onclick='afficherAlerte(" + JSON.stringify(JSON.stringify(m)) + ")'>Tester alerte</button>";
-        liste.appendChild(div);
-      });
+      medicamentsListe = data.medicaments || [];
+      rendreAffichage();
     }
 
     document.getElementById("form-profil").addEventListener("submit", async function(e) {
@@ -145,12 +206,15 @@ HTML_PAGE = """
         genre: document.getElementById("genre-patient").value,
         maladie: document.getElementById("maladie-patient").value.trim()
       };
-      await fetch("/api/profil", {
+      const res = await fetch("/api/profil", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      await chargerDonnees();
+      if (res.ok) {
+        await chargerDonnees();
+        allerEtape("profil");
+      }
     });
 
     document.getElementById("form-med").addEventListener("submit", async function(e) {
@@ -160,17 +224,30 @@ HTML_PAGE = """
         heure_prevue: document.getElementById("heure-med").value,
         frequence: document.getElementById("freq-med").value
       };
-      await fetch("/api/medicaments", {
+      const res = await fetch("/api/medicaments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
-      document.getElementById("form-med").reset();
-      await chargerDonnees();
+      if (res.ok) {
+        document.getElementById("form-med").reset();
+        await chargerDonnees();
+        allerEtape("medicaments");
+      }
     });
 
-    function afficherAlerte(medJson) {
-      const m = typeof medJson === "string" ? JSON.parse(medJson) : medJson;
+    async function supprimerMed(id) {
+      await fetch("/api/medicaments/" + id, { method: "DELETE" });
+      await chargerDonnees();
+      allerEtape("medicaments");
+    }
+
+    function testerAlerte(id) {
+      const m = medicamentsListe.find(item => item.id === id);
+      if (m) afficherAlerte(m);
+    }
+
+    function afficherAlerte(m) {
       const nomDest = profilActif && profilActif.nom ? profilActif.nom + ", " : "";
       document.getElementById("titre-alerte").textContent = "Heure de prendre votre médicament";
       document.getElementById("texte-alerte").innerHTML =
@@ -183,13 +260,11 @@ HTML_PAGE = """
     }
 
     async function verifierHeure() {
-      const res = await fetch("/api/etat");
-      const data = await res.json();
       const maintenant = new Date();
       const hh = String(maintenant.getHours()).padStart(2, "0");
       const mm = String(maintenant.getMinutes()).padStart(2, "0");
       const heureActuelle = hh + ":" + mm;
-      for (const m of (data.medicaments || [])) {
+      for (const m of medicamentsListe) {
         if (m.heure_prevue === heureActuelle) {
           const cle = m.id + "-" + heureActuelle;
           if (derniereAlerteCle !== cle) {
@@ -218,7 +293,9 @@ def index():
 def api_etat():
     with get_db() as conn:
         profil = conn.execute("SELECT * FROM profils ORDER BY id DESC LIMIT 1").fetchone()
-        meds = conn.execute("SELECT * FROM medicaments ORDER BY id DESC").fetchall()
+        meds = conn.execute(
+            "SELECT * FROM medicaments ORDER BY heure_prevue ASC, id ASC"
+        ).fetchall()
     return jsonify({
         "profil": dict(profil) if profil else None,
         "medicaments": [dict(m) for m in meds],
@@ -265,6 +342,13 @@ def api_medicaments():
                 datetime.utcnow().isoformat(),
             ),
         )
+    return jsonify({"ok": True})
+
+
+@app.route("/api/medicaments/<int:med_id>", methods=["DELETE"])
+def api_supprimer_medicament(med_id):
+    with get_db() as conn:
+        conn.execute("DELETE FROM medicaments WHERE id = ?", (med_id,))
     return jsonify({"ok": True})
 
 
