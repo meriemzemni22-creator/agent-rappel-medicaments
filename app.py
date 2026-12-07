@@ -30,11 +30,11 @@ def init_db():
             )
             """
         )
-        colonnes = [
+        colonnes_u = [
             row["name"]
             for row in conn.execute("PRAGMA table_info(utilisateurs)").fetchall()
         ]
-        if "maladie" not in colonnes:
+        if "maladie" not in colonnes_u:
             conn.execute(
                 "ALTER TABLE utilisateurs ADD COLUMN maladie TEXT DEFAULT ''"
             )
@@ -47,10 +47,19 @@ def init_db():
                 nom TEXT NOT NULL,
                 heure_prevue TEXT NOT NULL,
                 frequence TEXT DEFAULT 'Tous les jours',
+                repas TEXT DEFAULT 'Sans consigne particulière',
                 created_at TEXT NOT NULL
             )
             """
         )
+        colonnes_m = [
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(medicaments)").fetchall()
+        ]
+        if "repas" not in colonnes_m:
+            conn.execute(
+                "ALTER TABLE medicaments ADD COLUMN repas TEXT DEFAULT 'Sans consigne particulière'"
+            )
 
 
 init_db()
@@ -63,16 +72,20 @@ HTML_PAGE = """
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sérénité AI — Assistant Santé & Rappel Médicaments</title>
   <style>
+    :root {
+      --taille-base: 15px;
+    }
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
       font-family: "Segoe UI", Arial, sans-serif;
+      font-size: var(--taille-base);
       background: linear-gradient(155deg, #dff2ee 0%, #eef7fa 50%, #e4f1ef 100%);
       color: #153b4d;
     }
     .page-cadre {
-      max-width: 920px;
+      max-width: 940px;
       margin: 0 auto;
       padding: 28px 18px 56px;
     }
@@ -83,15 +96,36 @@ HTML_PAGE = """
       display: block;
     }
 
+    /* Barre de confort visuel (A- / A+) */
+    .barre-confort {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      color: #265366;
+    }
+    .btn-zoom {
+      background: #ffffff;
+      color: #0f6e68;
+      border: 1px solid #bfe0e2;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
     /* 1. Grande page de présentation médicale */
     .hero-medical {
       background: linear-gradient(135deg, #0f6e68 0%, #165e75 60%, #1d4e6b 100%);
       color: #ffffff;
       border-radius: 26px;
-      padding: 46px 34px;
+      padding: 44px 34px;
       box-shadow: 0 20px 45px rgba(16, 78, 92, 0.18);
       border: 1px solid rgba(255, 255, 255, 0.22);
-      min-height: 440px;
+      min-height: 430px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -112,7 +146,7 @@ HTML_PAGE = """
       padding: 8px 16px;
       border-radius: 999px;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 1em;
     }
     .point-sante {
       width: 10px;
@@ -125,7 +159,7 @@ HTML_PAGE = """
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 13px;
+      font-size: 0.88em;
       background: rgba(255, 255, 255, 0.14);
       padding: 6px 12px;
       border-radius: 999px;
@@ -136,6 +170,8 @@ HTML_PAGE = """
       border: none;
       font-weight: 600;
       cursor: pointer;
+      width: auto;
+      padding: 2px 4px;
     }
     .selecteur-ton select option {
       color: #153b4d;
@@ -143,24 +179,24 @@ HTML_PAGE = """
     }
     .hero-medical h1 {
       margin: 0 0 14px;
-      font-size: 36px;
+      font-size: 2.25em;
       line-height: 1.2;
       font-weight: 700;
     }
     .phrase-motivante {
       margin: 0 0 14px;
-      font-size: 19px;
+      font-size: 1.22em;
       line-height: 1.55;
       color: #d1fae5;
       font-weight: 500;
-      max-width: 680px;
+      max-width: 700px;
     }
     .texte-accompagnement {
       margin: 0 0 28px;
-      font-size: 15px;
+      font-size: 1em;
       line-height: 1.65;
-      color: rgba(255, 255, 255, 0.9);
-      max-width: 660px;
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 680px;
     }
     .zone-commencer {
       display: flex;
@@ -174,14 +210,14 @@ HTML_PAGE = """
       border: none;
       padding: 15px 30px;
       border-radius: 14px;
-      font-size: 16px;
+      font-size: 1.05em;
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
     }
     .note-paix {
-      font-size: 13px;
-      color: rgba(255, 255, 255, 0.85);
+      font-size: 0.88em;
+      color: rgba(255, 255, 255, 0.86);
     }
 
     /* Cartes médicales */
@@ -194,7 +230,7 @@ HTML_PAGE = """
       margin-bottom: 18px;
     }
     .marque-medicale {
-      font-size: 18px;
+      font-size: 1.18em;
       font-weight: 700;
       color: #0f6e68;
     }
@@ -204,7 +240,7 @@ HTML_PAGE = """
       border: 1px solid #bfe0e2;
       padding: 9px 15px;
       border-radius: 10px;
-      font-size: 13px;
+      font-size: 0.9em;
       font-weight: 600;
       cursor: pointer;
     }
@@ -223,12 +259,12 @@ HTML_PAGE = """
     }
     .carte-medicale h2 {
       margin: 0 0 8px;
-      font-size: 22px;
+      font-size: 1.42em;
       color: #134e5e;
     }
     .sous-titre {
-      margin: 0 0 20px;
-      font-size: 14px;
+      margin: 0 0 18px;
+      font-size: 0.94em;
       color: #4f7282;
       line-height: 1.5;
     }
@@ -237,7 +273,7 @@ HTML_PAGE = """
     }
     label {
       display: block;
-      font-size: 13px;
+      font-size: 0.88em;
       font-weight: 600;
       color: #234e60;
       margin-bottom: 6px;
@@ -249,7 +285,7 @@ HTML_PAGE = """
       border: 1px solid #c2dce0;
       background: #f8fcfd;
       color: #153b4d;
-      font-size: 14px;
+      font-size: 0.96em;
     }
     input:focus, select:focus {
       outline: none;
@@ -263,7 +299,7 @@ HTML_PAGE = """
       border: none;
       padding: 12px 18px;
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 1em;
       font-weight: 600;
       cursor: pointer;
     }
@@ -273,7 +309,7 @@ HTML_PAGE = """
       border: none;
       padding: 11px 20px;
       border-radius: 11px;
-      font-size: 14px;
+      font-size: 0.95em;
       font-weight: 600;
       cursor: pointer;
     }
@@ -283,7 +319,7 @@ HTML_PAGE = """
       border: 1px solid #fecaca;
       border-radius: 10px;
       padding: 10px 12px;
-      font-size: 13px;
+      font-size: 0.88em;
       margin-bottom: 14px;
       display: none;
     }
@@ -291,7 +327,7 @@ HTML_PAGE = """
       display: block;
     }
 
-    /* Bandeau patient + bouton maladie sous le nom */
+    /* Bandeau patient + actions sous le nom */
     .bandeau-utilisateur {
       background: #e6f5f2;
       border: 1px solid #bce2dc;
@@ -299,7 +335,6 @@ HTML_PAGE = """
       padding: 16px 18px;
       margin-bottom: 18px;
       color: #11545c;
-      font-size: 14px;
     }
     .ligne-nom-patient {
       display: flex;
@@ -308,8 +343,13 @@ HTML_PAGE = """
       flex-wrap: wrap;
       gap: 10px;
     }
+    .actions-sous-nom {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
     .btn-maladie-sous-nom {
-      margin-top: 10px;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -318,20 +358,50 @@ HTML_PAGE = """
       border: 1px solid #9fd2c9;
       padding: 8px 14px;
       border-radius: 10px;
-      font-size: 13px;
+      font-size: 0.88em;
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(15, 110, 104, 0.08);
     }
-    .btn-maladie-sous-nom:hover {
-      background: #f2fbf9;
+    .btn-visite-medicale {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #eef6fa;
+      color: #14536b;
+      border: 1px solid #b5d5e3;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.88em;
+      font-weight: 700;
+      cursor: pointer;
     }
 
     .ligne-form-med {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 12px;
       margin-bottom: 14px;
+    }
+
+    /* Groupes par moment de la journée */
+    .groupe-moment {
+      margin-top: 20px;
+      border: 1px solid #dceeed;
+      background: #f9fcfc;
+      border-radius: 15px;
+      padding: 14px 16px;
+    }
+    .titre-moment {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 0 12px;
+      font-size: 1.05em;
+      font-weight: 700;
+      color: #11545c;
+      border-bottom: 1px solid #e3f1ef;
+      padding-bottom: 8px;
     }
     .element-med {
       display: flex;
@@ -339,11 +409,14 @@ HTML_PAGE = """
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      padding: 13px 16px;
-      border-radius: 13px;
-      border: 1px solid #dceeed;
-      background: #f9fcfc;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #e2f0ee;
+      background: #ffffff;
       margin-bottom: 10px;
+    }
+    .element-med:last-child {
+      margin-bottom: 0;
     }
     .badge-heure {
       background: #d5f0ea;
@@ -352,7 +425,18 @@ HTML_PAGE = """
       padding: 5px 11px;
       border-radius: 8px;
       margin-right: 10px;
-      font-size: 14px;
+      font-size: 0.92em;
+    }
+    .badge-repas {
+      display: inline-block;
+      margin-left: 6px;
+      background: #edf5f8;
+      color: #1b5c72;
+      border: 1px solid #cce1e8;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.8em;
+      font-weight: 600;
     }
     .btn-rappel {
       background: #e3f1f6;
@@ -360,7 +444,7 @@ HTML_PAGE = """
       border: 1px solid #b9dae5;
       padding: 8px 12px;
       border-radius: 9px;
-      font-size: 13px;
+      font-size: 0.86em;
       font-weight: 600;
       cursor: pointer;
     }
@@ -370,12 +454,12 @@ HTML_PAGE = """
       border: 1px solid #f3c6c6;
       padding: 8px 12px;
       border-radius: 9px;
-      font-size: 13px;
+      font-size: 0.86em;
       font-weight: 600;
       cursor: pointer;
     }
 
-    /* Fenêtres modales (rappel & fiche maladie) */
+    /* Fenêtres modales */
     .voile-modal {
       display: none;
       position: fixed;
@@ -394,7 +478,7 @@ HTML_PAGE = """
       border: 1px solid #c9e4e1;
       border-radius: 20px;
       padding: 26px 24px;
-      max-width: 520px;
+      max-width: 560px;
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
@@ -409,7 +493,7 @@ HTML_PAGE = """
       color: #134e5e;
     }
     .boite-modal p {
-      margin: 0 0 16px;
+      margin: 0 0 14px;
       color: #355868;
       line-height: 1.55;
     }
@@ -418,7 +502,7 @@ HTML_PAGE = """
       justify-content: center;
       gap: 12px;
       flex-wrap: wrap;
-      margin-top: 14px;
+      margin-top: 16px;
     }
     .btn-oui {
       background: #0f766e;
@@ -426,7 +510,7 @@ HTML_PAGE = """
       border: none;
       padding: 11px 22px;
       border-radius: 11px;
-      font-size: 14px;
+      font-size: 0.95em;
       font-weight: 700;
       cursor: pointer;
     }
@@ -436,7 +520,7 @@ HTML_PAGE = """
       border: 1px solid #fca5a5;
       padding: 11px 22px;
       border-radius: 11px;
-      font-size: 14px;
+      font-size: 0.95em;
       font-weight: 700;
       cursor: pointer;
     }
@@ -449,20 +533,36 @@ HTML_PAGE = """
     }
     .bloc-info-maladie h4 {
       margin: 0 0 6px;
-      font-size: 15px;
+      font-size: 1em;
       color: #0f6e68;
     }
     .bloc-info-maladie ul {
       margin: 0;
       padding-left: 18px;
       color: #264958;
-      font-size: 14px;
+      font-size: 0.92em;
       line-height: 1.55;
+    }
+    .fiche-visite-ligne {
+      padding: 8px 0;
+      border-bottom: 1px solid #e6f0ef;
+      font-size: 0.94em;
+    }
+    .fiche-visite-ligne:last-child {
+      border-bottom: none;
     }
   </style>
 </head>
 <body>
   <div class="page-cadre">
+
+    <!-- Confort visuel -->
+    <div class="barre-confort">
+      <span>Texte :</span>
+      <button type="button" class="btn-zoom" onclick="ajusterTaille(-1)">A-</button>
+      <button type="button" class="btn-zoom" onclick="ajusterTaille(0)">A</button>
+      <button type="button" class="btn-zoom" onclick="ajusterTaille(1)">A+</button>
+    </div>
 
     <!-- ÉCRAN 1 : GRANDE PAGE DE PRÉSENTATION -->
     <section id="ecran-presentation" class="ecran actif">
@@ -536,7 +636,7 @@ HTML_PAGE = """
             </div>
             <div class="champ">
               <label for="reg-maladie">Maladie ou suivi principal</label>
-              <input type="text" id="reg-maladie" placeholder="Ex. Diabète, Hypertension, Asthme, Migraine...">
+              <input type="text" id="reg-maladie" placeholder="Ex. Diabète, Hypertension, Asthme...">
             </div>
             <div class="champ">
               <label for="reg-mdp">Mot de passe</label>
@@ -588,16 +688,22 @@ HTML_PAGE = """
           <span id="texte-identite-patient">Patient : <strong>—</strong></span>
           <span id="compteur-meds"><strong>0</strong> médicament(s)</span>
         </div>
-        <button type="button" class="btn-maladie-sous-nom" onclick="ouvrirFicheMaladie()">
-          <span>🩺</span>
-          <span>Connaissez plus sur votre maladie</span>
-        </button>
+        <div class="actions-sous-nom">
+          <button type="button" class="btn-maladie-sous-nom" onclick="ouvrirFicheMaladie()">
+            <span>🩺</span>
+            <span>Connaissez plus sur votre maladie</span>
+          </button>
+          <button type="button" class="btn-visite-medicale" onclick="ouvrirBilanConsultation()">
+            <span>📋</span>
+            <span>Bilan avant consultation médicale</span>
+          </button>
+        </div>
       </div>
 
       <div class="carte-medicale">
         <h2>Vos médicaments et horaires</h2>
         <p class="sous-titre">
-          Ajoutez vos médicaments et l'heure prévue. Ils sont classés automatiquement dans l'ordre de la journée.
+          Ajoutez vos médicaments, l'heure prévue et le repère de repas. Ils sont triés par heure et regroupés par moment de la journée.
         </p>
         <div id="err-med" class="erreur-msg"></div>
 
@@ -612,6 +718,15 @@ HTML_PAGE = """
               <input type="time" id="heure-med" required>
             </div>
             <div>
+              <label for="repas-med">Repère repas</label>
+              <select id="repas-med">
+                <option value="Sans consigne particulière">Sans consigne particulière</option>
+                <option value="À jeun">À jeun</option>
+                <option value="Pendant le repas">Pendant le repas</option>
+                <option value="Après le repas">Après le repas</option>
+              </select>
+            </div>
+            <div>
               <label for="freq-med">Fréquence</label>
               <select id="freq-med">
                 <option value="Tous les jours">Tous les jours</option>
@@ -623,7 +738,7 @@ HTML_PAGE = """
           <button type="submit" class="btn-action-inline">Ajouter le médicament</button>
         </form>
 
-        <div id="liste-medicaments" style="margin-top: 22px;"></div>
+        <div id="groupes-moments"></div>
       </div>
     </section>
 
@@ -636,7 +751,7 @@ HTML_PAGE = """
       <p id="texte-rappel"></p>
 
       <div id="zone-question-rappel">
-        <p id="question-prise" style="font-weight:700;color:#134e5e;">
+        <p style="font-weight:700;color:#134e5e;">
           Avez-vous pris votre médicament ?
         </p>
         <div class="boutons-reponse">
@@ -660,11 +775,26 @@ HTML_PAGE = """
       <h3 id="titre-fiche-maladie">Informations sur votre maladie</h3>
       <p id="intro-fiche-maladie"></p>
       <div id="contenu-fiche-maladie"></div>
-      <p style="font-size:12px;color:#64748b;margin-top:12px;">
+      <p style="font-size:0.8em;color:#64748b;margin-top:12px;">
         Ces informations sont là pour vous orienter et mieux échanger avec votre médecin ou pharmacien ; elles ne remplacent pas un avis médical personnalisé.
       </p>
       <div class="boutons-reponse">
         <button type="button" class="btn-action-inline" onclick="fermerFicheMaladie()">Fermer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE : BILAN AVANT CONSULTATION MÉDICALE -->
+  <div id="voile-bilan" class="voile-modal">
+    <div class="boite-modal">
+      <h3>Bilan avant consultation médicale</h3>
+      <p class="sous-titre" style="margin-bottom:12px;">
+        Récapitulatif clair à présenter à votre médecin ou pharmacien lors de votre visite.
+      </p>
+      <div id="contenu-bilan-consultation" class="bloc-info-maladie"></div>
+      <div class="boutons-reponse">
+        <button type="button" class="btn-retour" onclick="window.print()">Imprimer / Enregistrer PDF</button>
+        <button type="button" class="btn-action-inline" onclick="fermerBilanConsultation()">Fermer</button>
       </div>
     </div>
   </div>
@@ -675,12 +805,33 @@ HTML_PAGE = """
     let derniereAlerteCle = "";
     let rappelEnCours = null;
     let minuteursReport = {};
+    let niveauTaille = 0;
+
+    function ajusterTaille(delta) {
+      if (delta === 0) {
+        niveauTaille = 0;
+      } else {
+        niveauTaille = Math.max(-2, Math.min(4, niveauTaille + delta));
+      }
+      const px = 15 + niveauTaille * 1.5;
+      document.documentElement.style.setProperty("--taille-base", px + "px");
+    }
 
     function formaterCiviliteNom(user) {
       if (!user || !user.nom) return "";
       const sexe = (user.sexe || "").toLowerCase();
       const prefixe = sexe.startsWith("h") ? "Mr " : "Mme ";
       return prefixe + user.nom;
+    }
+
+    function determinerMomentJournee(heureStr) {
+      if (!heureStr || !heureStr.includes(":")) return "Matin";
+      const h = parseInt(heureStr.split(":")[0], 10);
+      if (Number.isNaN(h)) return "Matin";
+      if (h >= 5 && h < 12) return "Matin";
+      if (h >= 12 && h < 17) return "Midi";
+      if (h >= 17 && h < 22) return "Soir";
+      return "Nuit";
     }
 
     function changerTon() {
@@ -732,23 +883,50 @@ HTML_PAGE = """
         compteurEl.innerHTML = "<strong>0</strong> médicament(s)";
       }
 
-      const conteneur = document.getElementById("liste-medicaments");
+      const conteneur = document.getElementById("groupes-moments");
       conteneur.innerHTML = "";
       if (!medicamentsListe.length) {
-        conteneur.innerHTML = "<p class='sous-titre'>Aucun médicament enregistré pour le moment.</p>";
+        conteneur.innerHTML = "<p class='sous-titre' style='margin-top:18px;'>Aucun médicament enregistré pour le moment.</p>";
         return;
       }
 
-      medicamentsListe.forEach(m => {
-        const div = document.createElement("div");
-        div.className = "element-med";
-        div.innerHTML =
-          "<div><span class='badge-heure'>" + m.heure_prevue + "</span><strong>" + m.nom + "</strong> <span class='sous-titre'>(" + m.frequence + ")</span></div>" +
-          "<div style='display:flex;gap:8px;'>" +
-            "<button type='button' class='btn-rappel' onclick='testerRappel(" + m.id + ")'>Rappel</button>" +
-            "<button type='button' class='btn-suppr' onclick='supprimerMed(" + m.id + ")'>Supprimer</button>" +
-          "</div>";
-        conteneur.appendChild(div);
+      const moments = [
+        { cle: "Matin", titre: "🌅 Matin (05:00 – 11:59)" },
+        { cle: "Midi", titre: "☀️ Midi & Après-midi (12:00 – 16:59)" },
+        { cle: "Soir", titre: "🌆 Soir (17:00 – 21:59)" },
+        { cle: "Nuit", titre: "🌙 Nuit (22:00 – 04:59)" }
+      ];
+
+      moments.forEach(grp => {
+        const items = medicamentsListe.filter(m => determinerMomentJournee(m.heure_prevue) === grp.cle);
+        if (!items.length) return;
+
+        const bloc = document.createElement("div");
+        bloc.className = "groupe-moment";
+        bloc.innerHTML =
+          "<div class='titre-moment'><span>" + grp.titre + "</span><span>" + items.length + "</span></div>";
+
+        items.forEach(m => {
+          const repasLabel = m.repas && m.repas !== "Sans consigne particulière"
+            ? "<span class='badge-repas'>" + m.repas + "</span>"
+            : "";
+          const div = document.createElement("div");
+          div.className = "element-med";
+          div.innerHTML =
+            "<div>" +
+              "<span class='badge-heure'>" + m.heure_prevue + "</span>" +
+              "<strong>" + m.nom + "</strong>" +
+              repasLabel +
+              " <span class='sous-titre'>(" + m.frequence + ")</span>" +
+            "</div>" +
+            "<div style='display:flex;gap:8px;'>" +
+              "<button type='button' class='btn-rappel' onclick='testerRappel(" + m.id + ")'>Rappel</button>" +
+              "<button type='button' class='btn-suppr' onclick='supprimerMed(" + m.id + ")'>Supprimer</button>" +
+            "</div>";
+          bloc.appendChild(div);
+        });
+
+        conteneur.appendChild(bloc);
       });
     }
 
@@ -819,12 +997,13 @@ HTML_PAGE = """
       afficherErreur("err-med", "");
       const nom = document.getElementById("nom-med").value.trim();
       const heure_prevue = document.getElementById("heure-med").value;
+      const repas = document.getElementById("repas-med").value;
       const frequence = document.getElementById("freq-med").value;
 
       const res = await fetch("/api/medicaments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nom, heure_prevue, frequence })
+        body: JSON.stringify({ nom, heure_prevue, repas, frequence })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -864,13 +1043,16 @@ HTML_PAGE = """
       rappelEnCours = m;
       const civiliteNom = formaterCiviliteNom(utilisateurActif);
       const entete = civiliteNom ? ("<strong>" + civiliteNom + "</strong>, ") : "";
+      const infoRepas = m.repas && m.repas !== "Sans consigne particulière"
+        ? " (" + m.repas + ")"
+        : "";
 
       document.getElementById("titre-rappel").textContent = estRappelDeSuivi5Min
         ? "Nouveau rappel (5 min après)"
         : "Rappel de prise • Sérénité AI";
 
       document.getElementById("texte-rappel").innerHTML =
-        entete + "il est <strong>" + m.heure_prevue + "</strong> : il est temps de prendre votre médicament <strong>" + m.nom + "</strong>.";
+        entete + "il est <strong>" + m.heure_prevue + "</strong> : il est temps de prendre votre médicament <strong>" + m.nom + "</strong>" + infoRepas + ".";
 
       document.getElementById("zone-question-rappel").style.display = "block";
       document.getElementById("zone-reponse-rappel").style.display = "none";
@@ -948,7 +1130,7 @@ HTML_PAGE = """
               titre: "Conseils quotidiens",
               items: [
                 "Gardez une routine régulière (hydratation, sommeil, repas équilibrés).",
-                "Préparez vos questions avant chaque consultation médicale."
+                "Préparez vos remarques avant chaque consultation médicale."
               ]
             }
           ]
@@ -1070,7 +1252,7 @@ HTML_PAGE = """
             titre: "Conseils quotidiens & accompagnement",
             items: [
               "Adoptez un rythme stable (sommeil réparateur, bonne hydratation, pauses).",
-              "Notez vos questions à poser lors de votre prochain rendez-vous médical."
+              "Gardez un suivi clair de vos prises pour en parler lors de votre visite médicale."
             ]
           }
         ]
@@ -1098,6 +1280,31 @@ HTML_PAGE = """
 
     function fermerFicheMaladie() {
       document.getElementById("voile-maladie").classList.remove("visible");
+    }
+
+    function ouvrirBilanConsultation() {
+      const civiliteNom = formaterCiviliteNom(utilisateurActif) || "Non renseigné";
+      const ageTxt = utilisateurActif && utilisateurActif.age ? utilisateurActif.age + " ans" : "Non renseigné";
+      const maladieTxt = utilisateurActif && utilisateurActif.maladie ? utilisateurActif.maladie : "Non précisée";
+
+      const lignesMeds = medicamentsListe.length
+        ? medicamentsListe.map(m => {
+            const repasTxt = m.repas && m.repas !== "Sans consigne particulière" ? " — <em>" + m.repas + "</em>" : "";
+            return "<div class='fiche-visite-ligne'><strong>" + m.heure_prevue + "</strong> • <strong>" + m.nom + "</strong> (" + m.frequence + ")" + repasTxt + "</div>";
+          }).join("")
+        : "<div class='fiche-visite-ligne'>Aucun médicament enregistré.</div>";
+
+      document.getElementById("contenu-bilan-consultation").innerHTML =
+        "<div class='fiche-visite-ligne'><strong>Patient :</strong> " + civiliteNom + "</div>" +
+        "<div class='fiche-visite-ligne'><strong>Âge :</strong> " + ageTxt + "</div>" +
+        "<div class='fiche-visite-ligne'><strong>Suivi / Maladie :</strong> " + maladieTxt + "</div>" +
+        "<div style='margin-top:10px;'><strong>Traitement planifié :</strong>" + lignesMeds + "</div>";
+
+      document.getElementById("voile-bilan").classList.add("visible");
+    }
+
+    function fermerBilanConsultation() {
+      document.getElementById("voile-bilan").classList.remove("visible");
     }
 
     function verifierHeure() {
@@ -1226,6 +1433,7 @@ def api_medicaments():
     data = request.get_json(force=True) or {}
     nom = (data.get("nom") or "").strip()
     heure = (data.get("heure_prevue") or "").strip()
+    repas = (data.get("repas") or "Sans consigne particulière").strip()
     freq = (data.get("frequence") or "Tous les jours").strip()
 
     if not nom or not heure:
@@ -1234,10 +1442,10 @@ def api_medicaments():
     with get_db() as conn:
         conn.execute(
             """
-            INSERT INTO medicaments (utilisateur_id, nom, heure_prevue, frequence, created_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO medicaments (utilisateur_id, nom, heure_prevue, frequence, repas, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (user_id, nom, heure, freq, datetime.utcnow().isoformat()),
+            (user_id, nom, heure, freq, repas, datetime.utcnow().isoformat()),
         )
 
     return jsonify({"ok": True})
