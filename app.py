@@ -438,6 +438,17 @@ HTML_PAGE = """
       font-size: 0.8em;
       font-weight: 600;
     }
+    .badge-ecart {
+      display: inline-block;
+      margin-left: 6px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.8em;
+      font-weight: 600;
+    }
     .btn-rappel {
       background: #e3f1f6;
       color: #13596e;
@@ -485,7 +496,7 @@ HTML_PAGE = """
       box-shadow: 0 22px 48px rgba(15, 55, 66, 0.25);
     }
     .boite-modal.centre {
-      max-width: 430px;
+      max-width: 450px;
       text-align: center;
     }
     .boite-modal h3 {
@@ -500,17 +511,27 @@ HTML_PAGE = """
     .boutons-reponse {
       display: flex;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
-      margin-top: 16px;
+      margin-top: 14px;
     }
     .btn-oui {
       background: #0f766e;
       color: #ffffff;
       border: none;
-      padding: 11px 22px;
+      padding: 10px 18px;
       border-radius: 11px;
-      font-size: 0.95em;
+      font-size: 0.92em;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-ecart {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 10px 16px;
+      border-radius: 11px;
+      font-size: 0.9em;
       font-weight: 700;
       cursor: pointer;
     }
@@ -518,11 +539,36 @@ HTML_PAGE = """
       background: #fee2e2;
       color: #991b1b;
       border: 1px solid #fca5a5;
-      padding: 11px 22px;
+      padding: 10px 18px;
       border-radius: 11px;
-      font-size: 0.95em;
+      font-size: 0.92em;
       font-weight: 700;
       cursor: pointer;
+    }
+    .panneau-ecart {
+      display: none;
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      text-align: left;
+    }
+    .panneau-ecart.visible {
+      display: block;
+    }
+    .ligne-ecart-champs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .ligne-ecart-champs select,
+    .ligne-ecart-champs input {
+      width: auto;
+      flex: 1 1 110px;
+      padding: 8px 10px;
+      font-size: 0.9em;
     }
     .bloc-info-maladie {
       background: #f4faf9;
@@ -744,7 +790,7 @@ HTML_PAGE = """
 
   </div>
 
-  <!-- MODALE DE RAPPEL AVEC QUESTION OUI / NON -->
+  <!-- MODALE DE RAPPEL AVEC QUESTION OUI / EN AVANCE OU EN RETARD / NON -->
   <div id="voile-rappel" class="voile-modal">
     <div class="boite-modal centre">
       <h3 id="titre-rappel">Rappel de prise</h3>
@@ -756,7 +802,20 @@ HTML_PAGE = """
         </p>
         <div class="boutons-reponse">
           <button type="button" class="btn-oui" onclick="repondrePris(true)">Oui</button>
+          <button type="button" class="btn-ecart" onclick="basculerPanneauEcart()">En avance / en retard</button>
           <button type="button" class="btn-non" onclick="repondrePris(false)">Non</button>
+        </div>
+
+        <div id="panneau-ecart" class="panneau-ecart">
+          <label for="type-ecart">Précisez le décalage de prise :</label>
+          <div class="ligne-ecart-champs">
+            <select id="type-ecart">
+              <option value="en avance">En avance</option>
+              <option value="en retard">En retard</option>
+            </select>
+            <input type="number" id="minutes-ecart" min="1" max="360" placeholder="Minutes (ex. 15)">
+            <button type="button" class="btn-action-inline" onclick="validerEcartPrise()">Valider</button>
+          </div>
         </div>
       </div>
 
@@ -805,6 +864,7 @@ HTML_PAGE = """
     let derniereAlerteCle = "";
     let rappelEnCours = null;
     let minuteursReport = {};
+    let notesEcartParMed = {};
     let niveauTaille = 0;
 
     function ajusterTaille(delta) {
@@ -910,6 +970,9 @@ HTML_PAGE = """
           const repasLabel = m.repas && m.repas !== "Sans consigne particulière"
             ? "<span class='badge-repas'>" + m.repas + "</span>"
             : "";
+          const ecartLabel = notesEcartParMed[m.id]
+            ? "<span class='badge-ecart'>Pris " + notesEcartParMed[m.id] + "</span>"
+            : "";
           const div = document.createElement("div");
           div.className = "element-med";
           div.innerHTML =
@@ -917,6 +980,7 @@ HTML_PAGE = """
               "<span class='badge-heure'>" + m.heure_prevue + "</span>" +
               "<strong>" + m.nom + "</strong>" +
               repasLabel +
+              ecartLabel +
               " <span class='sous-titre'>(" + m.frequence + ")</span>" +
             "</div>" +
             "<div style='display:flex;gap:8px;'>" +
@@ -1020,6 +1084,7 @@ HTML_PAGE = """
         clearTimeout(minuteursReport[id]);
         delete minuteursReport[id];
       }
+      delete notesEcartParMed[id];
       await fetch("/api/medicaments/" + id, { method: "DELETE" });
       await chargerSessionEtMeds(false);
     }
@@ -1027,6 +1092,7 @@ HTML_PAGE = """
     async function deconnexion() {
       Object.values(minuteursReport).forEach(t => clearTimeout(t));
       minuteursReport = {};
+      notesEcartParMed = {};
       await fetch("/api/deconnexion", { method: "POST" });
       utilisateurActif = null;
       medicamentsListe = [];
@@ -1054,9 +1120,52 @@ HTML_PAGE = """
       document.getElementById("texte-rappel").innerHTML =
         entete + "il est <strong>" + m.heure_prevue + "</strong> : il est temps de prendre votre médicament <strong>" + m.nom + "</strong>" + infoRepas + ".";
 
+      document.getElementById("panneau-ecart").classList.remove("visible");
+      document.getElementById("minutes-ecart").value = "";
       document.getElementById("zone-question-rappel").style.display = "block";
       document.getElementById("zone-reponse-rappel").style.display = "none";
       document.getElementById("voile-rappel").classList.add("visible");
+    }
+
+    function basculerPanneauEcart() {
+      document.getElementById("panneau-ecart").classList.toggle("visible");
+    }
+
+    function validerEcartPrise() {
+      const civiliteNom = formaterCiviliteNom(utilisateurActif) || "vous";
+      const medNom = rappelEnCours ? rappelEnCours.nom : "votre médicament";
+      const medId = rappelEnCours ? rappelEnCours.id : null;
+      const typeEcart = document.getElementById("type-ecart").value;
+      const minsRaw = parseInt(document.getElementById("minutes-ecart").value, 10);
+      const minsTexte = (!Number.isNaN(minsRaw) && minsRaw > 0) ? (" de " + minsRaw + " min") : "";
+      const resumeCourt = typeEcart + minsTexte;
+
+      if (medId) {
+        if (minuteursReport[medId]) {
+          clearTimeout(minuteursReport[medId]);
+          delete minuteursReport[medId];
+        }
+        notesEcartParMed[medId] = resumeCourt;
+        rendreMedicaments();
+      }
+
+      document.getElementById("zone-question-rappel").style.display = "none";
+      const zoneRep = document.getElementById("zone-reponse-rappel");
+      const msgEl = document.getElementById("message-reponse-rappel");
+
+      if (typeEcart === "en avance") {
+        msgEl.innerHTML =
+          "<strong>Noté " + civiliteNom + " !</strong> Vous avez pris <strong>" + medNom + "</strong> " + resumeCourt + ". " +
+          "Merci de l'avoir précisé : cela aide à garder un suivi clair pour votre médecin.";
+        msgEl.style.color = "#0f6e68";
+      } else {
+        msgEl.innerHTML =
+          "<strong>Prise enregistrée " + civiliteNom + ".</strong> Vous avez pris <strong>" + medNom + "</strong> " + resumeCourt + ". " +
+          "L'essentiel est que la prise soit faite : essayons de rester au plus près de l'heure prévue la prochaine fois.";
+        msgEl.style.color = "#92400e";
+      }
+
+      zoneRep.style.display = "block";
     }
 
     function repondrePris(aPris) {
@@ -1072,6 +1181,10 @@ HTML_PAGE = """
         if (medId && minuteursReport[medId]) {
           clearTimeout(minuteursReport[medId]);
           delete minuteursReport[medId];
+        }
+        if (medId && notesEcartParMed[medId]) {
+          delete notesEcartParMed[medId];
+          rendreMedicaments();
         }
         msgEl.innerHTML =
           "<strong>Bravo " + civiliteNom + " !</strong> Vous avez pris <strong>" + medNom + "</strong>. " +
@@ -1290,7 +1403,8 @@ HTML_PAGE = """
       const lignesMeds = medicamentsListe.length
         ? medicamentsListe.map(m => {
             const repasTxt = m.repas && m.repas !== "Sans consigne particulière" ? " — <em>" + m.repas + "</em>" : "";
-            return "<div class='fiche-visite-ligne'><strong>" + m.heure_prevue + "</strong> • <strong>" + m.nom + "</strong> (" + m.frequence + ")" + repasTxt + "</div>";
+            const ecartTxt = notesEcartParMed[m.id] ? " — <strong>Pris " + notesEcartParMed[m.id] + "</strong>" : "";
+            return "<div class='fiche-visite-ligne'><strong>" + m.heure_prevue + "</strong> • <strong>" + m.nom + "</strong> (" + m.frequence + ")" + repasTxt + ecartTxt + "</div>";
           }).join("")
         : "<div class='fiche-visite-ligne'>Aucun médicament enregistré.</div>";
 
