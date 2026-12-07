@@ -70,7 +70,7 @@ HTML_PAGE = """
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sérénité AI — Assistant Santé & Rappel Médicaments</title>
+  <title>Sérénité AI — Clinique & Rappel Médicaments</title>
   <style>
     :root {
       --taille-base: 15px;
@@ -81,13 +81,13 @@ HTML_PAGE = """
       min-height: 100vh;
       font-family: "Segoe UI", Arial, sans-serif;
       font-size: var(--taille-base);
-      background: linear-gradient(155deg, #dff2ee 0%, #eef7fa 50%, #e4f1ef 100%);
-      color: #153b4d;
+      background: linear-gradient(180deg, #e0f2fe 0%, #f4f9fd 48%, #ebf5fc 100%);
+      color: #0f2942;
     }
     .page-cadre {
-      max-width: 940px;
+      max-width: 980px;
       margin: 0 auto;
-      padding: 28px 18px 56px;
+      padding: 22px 18px 56px;
     }
     .ecran {
       display: none;
@@ -96,176 +96,258 @@ HTML_PAGE = """
       display: block;
     }
 
-    /* Barre de confort visuel (A- / A+) */
-    .barre-confort {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 12px;
-      font-size: 13px;
-      color: #265366;
-    }
-    .btn-zoom {
-      background: #ffffff;
-      color: #0f6e68;
-      border: 1px solid #bfe0e2;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-weight: 700;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    /* 1. Grande page de présentation médicale */
-    .hero-medical {
-      background: linear-gradient(135deg, #0f6e68 0%, #165e75 60%, #1d4e6b 100%);
-      color: #ffffff;
-      border-radius: 26px;
-      padding: 44px 34px;
-      box-shadow: 0 20px 45px rgba(16, 78, 92, 0.18);
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      min-height: 430px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .entete-agent {
+    /* Barre haute clinique + confort visuel */
+    .barre-clinique {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #cde3f5;
+      border-radius: 16px;
+      padding: 12px 18px;
+      margin-bottom: 20px;
+      box-shadow: 0 6px 20px rgba(2, 132, 199, 0.07);
     }
-    .nom-agent {
+    .marque-clinique {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      background: rgba(255, 255, 255, 0.16);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 1em;
+      font-size: 1.12em;
+      font-weight: 800;
+      color: #0369a1;
     }
-    .point-sante {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: #6ee7b7;
-      box-shadow: 0 0 10px #6ee7b7;
+    .croix-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 16px;
     }
-    .selecteur-ton {
+    .sous-marque {
+      display: block;
+      font-size: 0.72em;
+      font-weight: 600;
+      color: #4b7294;
+    }
+    .barre-confort {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 0.88em;
-      background: rgba(255, 255, 255, 0.14);
-      padding: 6px 12px;
-      border-radius: 999px;
+      gap: 6px;
+      font-size: 0.85em;
+      color: #365f82;
     }
-    .selecteur-ton select {
-      background: transparent;
-      color: #ffffff;
-      border: none;
-      font-weight: 600;
+    .btn-zoom {
+      background: #f0f9ff;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-weight: 700;
+      font-size: 0.9em;
       cursor: pointer;
-      width: auto;
-      padding: 2px 4px;
     }
-    .selecteur-ton select option {
-      color: #153b4d;
-      background: #ffffff;
+    .btn-zoom:hover {
+      background: #e0f2fe;
     }
-    .hero-medical h1 {
-      margin: 0 0 14px;
-      font-size: 2.25em;
-      line-height: 1.2;
+
+    /* 1. Page de présentation clinique & IA apaisante */
+    .hero-clinique {
+      background: linear-gradient(125deg, #ffffff 0%, #e8f4fd 58%, #d7ecfa 100%);
+      border: 1px solid #c5e0f5;
+      border-radius: 26px;
+      padding: 38px 32px;
+      box-shadow: 0 18px 42px rgba(3, 105, 161, 0.11);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-haut {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .pill-ia {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85em;
       font-weight: 700;
     }
+    .point-actif {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #0d9488;
+      box-shadow: 0 0 8px rgba(13, 148, 136, 0.7);
+    }
+    .selecteur-ton {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #cce3f5;
+      color: #1e496e;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85em;
+      font-weight: 600;
+    }
+    .selecteur-ton select {
+      border: none;
+      background: transparent;
+      color: #0369a1;
+      font-weight: 700;
+      width: auto;
+      padding: 2px 4px;
+      cursor: pointer;
+    }
+    .hero-clinique h1 {
+      margin: 0 0 12px;
+      font-size: 2.3em;
+      line-height: 1.18;
+      color: #0c2d48;
+      font-weight: 800;
+      max-width: 720px;
+    }
+    .hero-clinique h1 span {
+      color: #0284c7;
+    }
     .phrase-motivante {
-      margin: 0 0 14px;
-      font-size: 1.22em;
+      margin: 0 0 12px;
+      font-size: 1.18em;
       line-height: 1.55;
-      color: #d1fae5;
-      font-weight: 500;
-      max-width: 700px;
+      color: #0f5f6e;
+      font-weight: 600;
+      max-width: 720px;
     }
     .texte-accompagnement {
-      margin: 0 0 28px;
+      margin: 0 0 26px;
       font-size: 1em;
       line-height: 1.65;
-      color: rgba(255, 255, 255, 0.92);
-      max-width: 680px;
+      color: #3c6180;
+      max-width: 700px;
     }
     .zone-commencer {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 14px;
+      margin-bottom: 28px;
     }
     .btn-commencer {
-      background: #ffffff;
-      color: #0f6e68;
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+      color: #ffffff;
       border: none;
-      padding: 15px 30px;
+      padding: 15px 32px;
       border-radius: 14px;
       font-size: 1.05em;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      box-shadow: 0 12px 24px rgba(2, 132, 199, 0.25);
+    }
+    .btn-commencer:hover {
+      filter: brightness(1.04);
     }
     .note-paix {
       font-size: 0.88em;
-      color: rgba(255, 255, 255, 0.86);
+      color: #486e8e;
+      font-weight: 500;
+    }
+    .grille-apercu-clinique {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .mini-carte-soin {
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid #d4e8f7;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 6px 18px rgba(15, 41, 66, 0.05);
+    }
+    .mini-carte-soin .icone-soin {
+      font-size: 20px;
+      margin-bottom: 6px;
+      display: block;
+    }
+    .mini-carte-soin strong {
+      display: block;
+      color: #0c3b5e;
+      font-size: 0.98em;
+      margin-bottom: 4px;
+    }
+    .mini-carte-soin span {
+      font-size: 0.86em;
+      color: #527796;
+      line-height: 1.45;
+      display: block;
     }
 
-    /* Cartes médicales */
-    .barre-haut {
+    /* Navigation interne */
+    .barre-navigation-ecran {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
-    .marque-medicale {
-      font-size: 1.18em;
+    .titre-section-courante {
+      font-size: 1.15em;
       font-weight: 700;
-      color: #0f6e68;
+      color: #0369a1;
     }
     .btn-retour {
       background: #ffffff;
-      color: #165e75;
-      border: 1px solid #bfe0e2;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
       padding: 9px 15px;
       border-radius: 10px;
       font-size: 0.9em;
       font-weight: 600;
       cursor: pointer;
     }
+    .btn-retour:hover {
+      background: #f0f9ff;
+    }
+
+    /* Cartes médicales compte & médicaments */
     .grille-comptes {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 18px;
     }
     .carte-medicale {
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #cbe4e2;
+      background: #ffffff;
+      border: 1px solid #cfe4f5;
       border-radius: 20px;
       padding: 26px;
-      box-shadow: 0 12px 30px rgba(19, 78, 92, 0.08);
+      box-shadow: 0 12px 30px rgba(3, 105, 161, 0.08);
       margin-bottom: 18px;
     }
     .carte-medicale h2 {
       margin: 0 0 8px;
-      font-size: 1.42em;
-      color: #134e5e;
+      font-size: 1.38em;
+      color: #0c3b5e;
     }
     .sous-titre {
       margin: 0 0 18px;
       font-size: 0.94em;
-      color: #4f7282;
+      color: #527796;
       line-height: 1.5;
     }
     .champ {
@@ -274,43 +356,44 @@ HTML_PAGE = """
     label {
       display: block;
       font-size: 0.88em;
-      font-weight: 600;
-      color: #234e60;
+      font-weight: 700;
+      color: #1e496e;
       margin-bottom: 6px;
     }
     input, select {
       width: 100%;
       padding: 11px 13px;
       border-radius: 11px;
-      border: 1px solid #c2dce0;
-      background: #f8fcfd;
-      color: #153b4d;
+      border: 1px solid #c5dff3;
+      background: #f8fcff;
+      color: #0f2942;
       font-size: 0.96em;
     }
     input:focus, select:focus {
       outline: none;
-      border-color: #0f6e68;
+      border-color: #0284c7;
       background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
     }
     .btn-action {
       width: 100%;
-      background: linear-gradient(135deg, #0f6e68 0%, #165e75 100%);
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
       color: #ffffff;
       border: none;
       padding: 12px 18px;
       border-radius: 12px;
       font-size: 1em;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
     .btn-action-inline {
-      background: linear-gradient(135deg, #0f6e68 0%, #165e75 100%);
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
       color: #ffffff;
       border: none;
       padding: 11px 20px;
       border-radius: 11px;
       font-size: 0.95em;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
     .erreur-msg {
@@ -329,12 +412,12 @@ HTML_PAGE = """
 
     /* Bandeau patient + actions sous le nom */
     .bandeau-utilisateur {
-      background: #e6f5f2;
-      border: 1px solid #bce2dc;
-      border-radius: 16px;
-      padding: 16px 18px;
+      background: linear-gradient(135deg, #e0f2fe 0%, #e6f7f5 100%);
+      border: 1px solid #bae6fd;
+      border-radius: 18px;
+      padding: 18px 20px;
       margin-bottom: 18px;
-      color: #11545c;
+      color: #0c3b5e;
     }
     .ligne-nom-patient {
       display: flex;
@@ -354,22 +437,22 @@ HTML_PAGE = """
       align-items: center;
       gap: 8px;
       background: #ffffff;
-      color: #0f6e68;
-      border: 1px solid #9fd2c9;
+      color: #0369a1;
+      border: 1px solid #93c5fd;
       padding: 8px 14px;
       border-radius: 10px;
       font-size: 0.88em;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 4px 12px rgba(15, 110, 104, 0.08);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
     }
     .btn-visite-medicale {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      background: #eef6fa;
-      color: #14536b;
-      border: 1px solid #b5d5e3;
+      background: #f0fdf9;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
       padding: 8px 14px;
       border-radius: 10px;
       font-size: 0.88em;
@@ -387,20 +470,20 @@ HTML_PAGE = """
     /* Groupes par moment de la journée */
     .groupe-moment {
       margin-top: 20px;
-      border: 1px solid #dceeed;
-      background: #f9fcfc;
-      border-radius: 15px;
-      padding: 14px 16px;
+      border: 1px solid #d5e9f7;
+      background: #f7fbff;
+      border-radius: 16px;
+      padding: 15px 16px;
     }
     .titre-moment {
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin: 0 0 12px;
-      font-size: 1.05em;
+      font-size: 1.04em;
       font-weight: 700;
-      color: #11545c;
-      border-bottom: 1px solid #e3f1ef;
+      color: #0c3b5e;
+      border-bottom: 1px solid #dfeef9;
       padding-bottom: 8px;
     }
     .element-med {
@@ -411,7 +494,7 @@ HTML_PAGE = """
       gap: 10px;
       padding: 12px 14px;
       border-radius: 12px;
-      border: 1px solid #e2f0ee;
+      border: 1px solid #e0effa;
       background: #ffffff;
       margin-bottom: 10px;
     }
@@ -419,9 +502,9 @@ HTML_PAGE = """
       margin-bottom: 0;
     }
     .badge-heure {
-      background: #d5f0ea;
-      color: #0e645e;
-      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-weight: 800;
       padding: 5px 11px;
       border-radius: 8px;
       margin-right: 10px;
@@ -430,9 +513,9 @@ HTML_PAGE = """
     .badge-repas {
       display: inline-block;
       margin-left: 6px;
-      background: #edf5f8;
-      color: #1b5c72;
-      border: 1px solid #cce1e8;
+      background: #f0fdf9;
+      color: #0f766e;
+      border: 1px solid #99f6e4;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.8em;
@@ -450,19 +533,19 @@ HTML_PAGE = """
       font-weight: 600;
     }
     .btn-rappel {
-      background: #e3f1f6;
-      color: #13596e;
-      border: 1px solid #b9dae5;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
       padding: 8px 12px;
       border-radius: 9px;
       font-size: 0.86em;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
     .btn-suppr {
-      background: #fdf0f0;
+      background: #fef2f2;
       color: #b42318;
-      border: 1px solid #f3c6c6;
+      border: 1px solid #fecaca;
       padding: 8px 12px;
       border-radius: 9px;
       font-size: 0.86em;
@@ -475,7 +558,7 @@ HTML_PAGE = """
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(16, 56, 68, 0.52);
+      background: rgba(12, 45, 72, 0.52);
       align-items: center;
       justify-content: center;
       z-index: 999;
@@ -486,14 +569,14 @@ HTML_PAGE = """
     }
     .boite-modal {
       background: #ffffff;
-      border: 1px solid #c9e4e1;
-      border-radius: 20px;
+      border: 1px solid #cce4f6;
+      border-radius: 22px;
       padding: 26px 24px;
       max-width: 560px;
       width: 100%;
       max-height: 88vh;
       overflow-y: auto;
-      box-shadow: 0 22px 48px rgba(15, 55, 66, 0.25);
+      box-shadow: 0 22px 48px rgba(12, 45, 72, 0.25);
     }
     .boite-modal.centre {
       max-width: 450px;
@@ -501,11 +584,11 @@ HTML_PAGE = """
     }
     .boite-modal h3 {
       margin: 0 0 10px;
-      color: #134e5e;
+      color: #0c3b5e;
     }
     .boite-modal p {
       margin: 0 0 14px;
-      color: #355868;
+      color: #365f82;
       line-height: 1.55;
     }
     .boutons-reponse {
@@ -516,7 +599,7 @@ HTML_PAGE = """
       margin-top: 14px;
     }
     .btn-oui {
-      background: #0f766e;
+      background: #0d9488;
       color: #ffffff;
       border: none;
       padding: 10px 18px;
@@ -571,8 +654,8 @@ HTML_PAGE = """
       font-size: 0.9em;
     }
     .bloc-info-maladie {
-      background: #f4faf9;
-      border: 1px solid #d5ebe7;
+      background: #f0f9ff;
+      border: 1px solid #cde6f8;
       border-radius: 12px;
       padding: 14px 16px;
       margin-bottom: 12px;
@@ -580,18 +663,18 @@ HTML_PAGE = """
     .bloc-info-maladie h4 {
       margin: 0 0 6px;
       font-size: 1em;
-      color: #0f6e68;
+      color: #0369a1;
     }
     .bloc-info-maladie ul {
       margin: 0;
       padding-left: 18px;
-      color: #264958;
+      color: #1e496e;
       font-size: 0.92em;
       line-height: 1.55;
     }
     .fiche-visite-ligne {
       padding: 8px 0;
-      border-bottom: 1px solid #e6f0ef;
+      border-bottom: 1px solid #dbeefa;
       font-size: 0.94em;
     }
     .fiche-visite-ligne:last-child {
@@ -602,25 +685,35 @@ HTML_PAGE = """
 <body>
   <div class="page-cadre">
 
-    <!-- Confort visuel -->
-    <div class="barre-confort">
-      <span>Texte :</span>
-      <button type="button" class="btn-zoom" onclick="ajusterTaille(-1)">A-</button>
-      <button type="button" class="btn-zoom" onclick="ajusterTaille(0)">A</button>
-      <button type="button" class="btn-zoom" onclick="ajusterTaille(1)">A+</button>
+    <!-- Barre clinique supérieure -->
+    <div class="barre-clinique">
+      <div class="marque-clinique">
+        <span class="croix-badge">+</span>
+        <span>
+          Sérénité AI
+          <span class="sous-marque">Soins &amp; Rappels Médicaux</span>
+        </span>
+      </div>
+
+      <div class="barre-confort">
+        <span>Texte :</span>
+        <button type="button" class="btn-zoom" onclick="ajusterTaille(-1)">A-</button>
+        <button type="button" class="btn-zoom" onclick="ajusterTaille(0)">A</button>
+        <button type="button" class="btn-zoom" onclick="ajusterTaille(1)">A+</button>
+      </div>
     </div>
 
-    <!-- ÉCRAN 1 : GRANDE PAGE DE PRÉSENTATION -->
+    <!-- ÉCRAN 1 : GRANDE PAGE DE PRÉSENTATION CLINIQUE -->
     <section id="ecran-presentation" class="ecran actif">
-      <div class="hero-medical">
+      <div class="hero-clinique">
         <div>
-          <div class="entete-agent">
-            <div class="nom-agent">
-              <span class="point-sante"></span>
-              <span>Sérénité AI • Assistant Santé</span>
+          <div class="hero-haut">
+            <div class="pill-ia">
+              <span class="point-actif"></span>
+              <span>Sérénité AI • Assistant Santé Intelligent</span>
             </div>
             <div class="selecteur-ton">
-              <span>Mode apaisant :</span>
+              <span>Ambiance :</span>
               <select id="selecteur-ton" onchange="changerTon()">
                 <option value="doux">Calme &amp; Doux</option>
                 <option value="essentiel">Clair &amp; Essentiel</option>
@@ -629,13 +722,13 @@ HTML_PAGE = """
             </div>
           </div>
 
-          <h1>Prendre soin de votre santé, jour après jour, en toute paix.</h1>
+          <h1>Votre santé, <span>notre priorité</span> au quotidien.</h1>
           <p id="phrase-motivante" class="phrase-motivante">
-            Nous sommes là pour vous aider avec douceur et régularité : chaque petite prise compte pour votre bien-être.
+            Nous sommes là pour vous aider avec douceur et régularité : chaque prise à l'heure soutient votre bien-être.
           </p>
           <p id="texte-accompagnement" class="texte-accompagnement">
-            <strong>Sérénité AI</strong> vous accompagne simplement pour organiser vos horaires de médicaments,
-            mieux comprendre votre suivi de santé et garder l'esprit tranquille à chaque étape.
+            <strong>Sérénité AI</strong> réunit un suivi clair des horaires de médicaments, des repères de repas,
+            une fiche sur votre maladie et un bilan prêt pour votre médecin, dans un cadre apaisant et fiable.
           </p>
         </div>
 
@@ -643,15 +736,33 @@ HTML_PAGE = """
           <button type="button" class="btn-commencer" onclick="allerEcran('compte')">
             Commencer
           </button>
-          <span class="note-paix">Espace médical calme • Sans son • Accompagnement clair</span>
+          <span class="note-paix">Espace médical professionnel • Sans son • Accompagnement clair</span>
+        </div>
+
+        <div class="grille-apercu-clinique">
+          <div class="mini-carte-soin">
+            <span class="icone-soin">🩺</span>
+            <strong>Fiche Maladie</strong>
+            <span>Repères clairs sur les symptômes, le traitement et les conseils liés à votre suivi.</span>
+          </div>
+          <div class="mini-carte-soin">
+            <span class="icone-soin">⏰</span>
+            <strong>Horaires &amp; Repas</strong>
+            <span>Médicaments triés par heure, groupés par moment de la journée avec mention repas.</span>
+          </div>
+          <div class="mini-carte-soin">
+            <span class="icone-soin">📋</span>
+            <strong>Bilan Consultation</strong>
+            <span>Un récapitulatif propre des prises et décalages à présenter à votre médecin.</span>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ÉCRAN 2 : DONNÉES / CRÉATION DE COMPTE OU CONNEXION -->
     <section id="ecran-compte" class="ecran">
-      <div class="barre-haut">
-        <div class="marque-medicale">Sérénité AI • Votre espace patient</div>
+      <div class="barre-navigation-ecran">
+        <div class="titre-section-courante">Sérénité AI • Espace Patient</div>
         <button type="button" class="btn-retour" onclick="allerEcran('presentation')">Retour à la présentation</button>
       </div>
 
@@ -721,8 +832,8 @@ HTML_PAGE = """
 
     <!-- ÉCRAN 3 : PAGE DES MÉDICAMENTS -->
     <section id="ecran-medicaments" class="ecran">
-      <div class="barre-haut">
-        <div class="marque-medicale">Sérénité AI • Mes médicaments</div>
+      <div class="barre-navigation-ecran">
+        <div class="titre-section-courante">Sérénité AI • Planning des Médicaments</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn-retour" onclick="allerEcran('presentation')">Présentation</button>
           <button type="button" class="btn-retour" onclick="deconnexion()">Changer de compte</button>
@@ -797,7 +908,7 @@ HTML_PAGE = """
       <p id="texte-rappel"></p>
 
       <div id="zone-question-rappel">
-        <p style="font-weight:700;color:#134e5e;">
+        <p style="font-weight:700;color:#0c3b5e;">
           Avez-vous pris votre médicament ?
         </p>
         <div class="boutons-reponse">
@@ -905,8 +1016,8 @@ HTML_PAGE = """
         phrase.textContent = "Nous sommes là pour vous aider jusqu'au soir : terminez la journée l'esprit léger et apaisé.";
         accompagnement.innerHTML = "<strong>Sérénité AI</strong> veille sur vos rappels du matin comme du soir dans un cadre calme et reposant.";
       } else {
-        phrase.textContent = "Nous sommes là pour vous aider avec douceur et régularité : chaque petite prise compte pour votre bien-être.";
-        accompagnement.innerHTML = "<strong>Sérénité AI</strong> vous accompagne simplement pour organiser vos horaires de médicaments, mieux comprendre votre suivi de santé et garder l'esprit tranquille à chaque étape.";
+        phrase.textContent = "Nous sommes là pour vous aider avec douceur et régularité : chaque prise à l'heure soutient votre bien-être.";
+        accompagnement.innerHTML = "<strong>Sérénité AI</strong> réunit un suivi clair des horaires de médicaments, des repères de repas, une fiche sur votre maladie et un bilan prêt pour votre médecin, dans un cadre apaisant et fiable.";
       }
     }
 
@@ -1157,7 +1268,7 @@ HTML_PAGE = """
         msgEl.innerHTML =
           "<strong>Noté " + civiliteNom + " !</strong> Vous avez pris <strong>" + medNom + "</strong> " + resumeCourt + ". " +
           "Merci de l'avoir précisé : cela aide à garder un suivi clair pour votre médecin.";
-        msgEl.style.color = "#0f6e68";
+        msgEl.style.color = "#0369a1";
       } else {
         msgEl.innerHTML =
           "<strong>Prise enregistrée " + civiliteNom + ".</strong> Vous avez pris <strong>" + medNom + "</strong> " + resumeCourt + ". " +
@@ -1189,7 +1300,7 @@ HTML_PAGE = """
         msgEl.innerHTML =
           "<strong>Bravo " + civiliteNom + " !</strong> Vous avez pris <strong>" + medNom + "</strong>. " +
           "Chaque prise respectée renforce votre santé et montre votre belle régularité. Continuez ainsi, vous êtes sur la bonne voie !";
-        msgEl.style.color = "#0f6e68";
+        msgEl.style.color = "#0f766e";
       } else {
         msgEl.innerHTML =
           "<strong>C'est dommage " + civiliteNom + "...</strong> Repousser ou oublier <strong>" + medNom + "</strong> " +
