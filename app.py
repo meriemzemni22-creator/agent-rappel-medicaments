@@ -24,11 +24,21 @@ def init_db():
                 nom TEXT NOT NULL UNIQUE,
                 age TEXT DEFAULT '',
                 sexe TEXT DEFAULT 'Femme',
+                maladie TEXT DEFAULT '',
                 mot_de_passe_hash TEXT NOT NULL,
                 created_at TEXT NOT NULL
             )
             """
         )
+        colonnes = [
+            row["name"]
+            for row in conn.execute("PRAGMA table_info(utilisateurs)").fetchall()
+        ]
+        if "maladie" not in colonnes:
+            conn.execute(
+                "ALTER TABLE utilisateurs ADD COLUMN maladie TEXT DEFAULT ''"
+            )
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS medicaments (
@@ -103,7 +113,6 @@ HTML_PAGE = """
       border-radius: 999px;
       font-weight: 700;
       font-size: 15px;
-      letter-spacing: 0.02em;
     }
     .point-sante {
       width: 10px;
@@ -170,15 +179,12 @@ HTML_PAGE = """
       cursor: pointer;
       box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
     }
-    .btn-commencer:hover {
-      background: #f0fdfa;
-    }
     .note-paix {
       font-size: 13px;
       color: rgba(255, 255, 255, 0.85);
     }
 
-    /* Même thème médical sur les pages suivantes */
+    /* Cartes médicales */
     .barre-haut {
       display: flex;
       justify-content: space-between;
@@ -285,21 +291,42 @@ HTML_PAGE = """
       display: block;
     }
 
-    /* Médicaments */
+    /* Bandeau patient + bouton maladie sous le nom */
     .bandeau-utilisateur {
       background: #e6f5f2;
       border: 1px solid #bce2dc;
-      border-radius: 14px;
-      padding: 14px 18px;
+      border-radius: 16px;
+      padding: 16px 18px;
       margin-bottom: 18px;
+      color: #11545c;
+      font-size: 14px;
+    }
+    .ligne-nom-patient {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 10px;
-      color: #11545c;
-      font-size: 14px;
     }
+    .btn-maladie-sous-nom {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #ffffff;
+      color: #0f6e68;
+      border: 1px solid #9fd2c9;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(15, 110, 104, 0.08);
+    }
+    .btn-maladie-sous-nom:hover {
+      background: #f2fbf9;
+    }
+
     .ligne-form-med {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -348,29 +375,89 @@ HTML_PAGE = """
       cursor: pointer;
     }
 
-    /* Fenêtre d'alerte visuelle (sans son) */
-    #voile-alerte {
+    /* Fenêtres modales (rappel & fiche maladie) */
+    .voile-modal {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(16, 56, 68, 0.48);
+      background: rgba(16, 56, 68, 0.52);
       align-items: center;
       justify-content: center;
       z-index: 999;
       padding: 16px;
     }
-    #voile-alerte.visible {
+    .voile-modal.visible {
       display: flex;
     }
-    .boite-alerte {
+    .boite-modal {
       background: #ffffff;
       border: 1px solid #c9e4e1;
       border-radius: 20px;
       padding: 26px 24px;
-      max-width: 420px;
+      max-width: 520px;
       width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 22px 48px rgba(15, 55, 66, 0.25);
+    }
+    .boite-modal.centre {
+      max-width: 430px;
       text-align: center;
-      box-shadow: 0 20px 44px rgba(15, 55, 66, 0.24);
+    }
+    .boite-modal h3 {
+      margin: 0 0 10px;
+      color: #134e5e;
+    }
+    .boite-modal p {
+      margin: 0 0 16px;
+      color: #355868;
+      line-height: 1.55;
+    }
+    .boutons-reponse {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .btn-oui {
+      background: #0f766e;
+      color: #ffffff;
+      border: none;
+      padding: 11px 22px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-non {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 11px 22px;
+      border-radius: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bloc-info-maladie {
+      background: #f4faf9;
+      border: 1px solid #d5ebe7;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .bloc-info-maladie h4 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: #0f6e68;
+    }
+    .bloc-info-maladie ul {
+      margin: 0;
+      padding-left: 18px;
+      color: #264958;
+      font-size: 14px;
+      line-height: 1.55;
     }
   </style>
 </head>
@@ -402,7 +489,7 @@ HTML_PAGE = """
           </p>
           <p id="texte-accompagnement" class="texte-accompagnement">
             <strong>Sérénité AI</strong> vous accompagne simplement pour organiser vos horaires de médicaments,
-            retrouver votre espace personnel et garder l'esprit tranquille à chaque étape de la journée.
+            mieux comprendre votre suivi de santé et garder l'esprit tranquille à chaque étape.
           </p>
         </div>
 
@@ -410,7 +497,7 @@ HTML_PAGE = """
           <button type="button" class="btn-commencer" onclick="allerEcran('compte')">
             Commencer
           </button>
-          <span class="note-paix">Espace médical calme • Sans son • Rapide et clair</span>
+          <span class="note-paix">Espace médical calme • Sans son • Accompagnement clair</span>
         </div>
       </div>
     </section>
@@ -427,14 +514,14 @@ HTML_PAGE = """
         <div class="carte-medicale">
           <h2>Créer un compte</h2>
           <p class="sous-titre">
-            Entrez vos informations pour préparer votre suivi. Une fois le compte créé, vous passerez directement à vos médicaments.
+            Entrez vos données pour préparer votre suivi. Une fois le compte créé, vous passerez directement aux médicaments.
           </p>
           <div id="err-inscription" class="erreur-msg"></div>
 
           <form id="form-inscription">
             <div class="champ">
               <label for="reg-nom">Nom</label>
-              <input type="text" id="reg-nom" placeholder="Votre nom complet" required>
+              <input type="text" id="reg-nom" placeholder="Votre nom" required>
             </div>
             <div class="champ">
               <label for="reg-age">Âge</label>
@@ -446,6 +533,10 @@ HTML_PAGE = """
                 <option value="Femme">Femme</option>
                 <option value="Homme">Homme</option>
               </select>
+            </div>
+            <div class="champ">
+              <label for="reg-maladie">Maladie ou suivi principal</label>
+              <input type="text" id="reg-maladie" placeholder="Ex. Diabète, Hypertension, Asthme, Migraine...">
             </div>
             <div class="champ">
               <label for="reg-mdp">Mot de passe</label>
@@ -493,7 +584,14 @@ HTML_PAGE = """
       </div>
 
       <div id="bandeau-utilisateur" class="bandeau-utilisateur">
-        <span>Compte actif : <strong>—</strong></span>
+        <div class="ligne-nom-patient">
+          <span id="texte-identite-patient">Patient : <strong>—</strong></span>
+          <span id="compteur-meds"><strong>0</strong> médicament(s)</span>
+        </div>
+        <button type="button" class="btn-maladie-sous-nom" onclick="ouvrirFicheMaladie()">
+          <span>🩺</span>
+          <span>Connaissez plus sur votre maladie</span>
+        </button>
       </div>
 
       <div class="carte-medicale">
@@ -531,12 +629,43 @@ HTML_PAGE = """
 
   </div>
 
-  <!-- Alerte visuelle douce (sans cloche) -->
-  <div id="voile-alerte">
-    <div class="boite-alerte">
-      <h3 id="titre-alerte">Rappel de prise</h3>
-      <p id="texte-alerte"></p>
-      <button type="button" class="btn-action-inline" onclick="fermerAlerte()">Confirmer</button>
+  <!-- MODALE DE RAPPEL AVEC QUESTION OUI / NON -->
+  <div id="voile-rappel" class="voile-modal">
+    <div class="boite-modal centre">
+      <h3 id="titre-rappel">Rappel de prise</h3>
+      <p id="texte-rappel"></p>
+
+      <div id="zone-question-rappel">
+        <p id="question-prise" style="font-weight:700;color:#134e5e;">
+          Avez-vous pris votre médicament ?
+        </p>
+        <div class="boutons-reponse">
+          <button type="button" class="btn-oui" onclick="repondrePris(true)">Oui</button>
+          <button type="button" class="btn-non" onclick="repondrePris(false)">Non</button>
+        </div>
+      </div>
+
+      <div id="zone-reponse-rappel" style="display:none;">
+        <p id="message-reponse-rappel"></p>
+        <div class="boutons-reponse">
+          <button type="button" class="btn-action-inline" onclick="fermerRappel()">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE : CONNAISSEZ PLUS SUR VOTRE MALADIE -->
+  <div id="voile-maladie" class="voile-modal">
+    <div class="boite-modal">
+      <h3 id="titre-fiche-maladie">Informations sur votre maladie</h3>
+      <p id="intro-fiche-maladie"></p>
+      <div id="contenu-fiche-maladie"></div>
+      <p style="font-size:12px;color:#64748b;margin-top:12px;">
+        Ces informations sont là pour vous orienter et mieux échanger avec votre médecin ou pharmacien ; elles ne remplacent pas un avis médical personnalisé.
+      </p>
+      <div class="boutons-reponse">
+        <button type="button" class="btn-action-inline" onclick="fermerFicheMaladie()">Fermer</button>
+      </div>
     </div>
   </div>
 
@@ -544,6 +673,15 @@ HTML_PAGE = """
     let utilisateurActif = null;
     let medicamentsListe = [];
     let derniereAlerteCle = "";
+    let rappelEnCours = null;
+    let minuteursReport = {};
+
+    function formaterCiviliteNom(user) {
+      if (!user || !user.nom) return "";
+      const sexe = (user.sexe || "").toLowerCase();
+      const prefixe = sexe.startsWith("h") ? "Mr " : "Mme ";
+      return prefixe + user.nom;
+    }
 
     function changerTon() {
       const ton = document.getElementById("selecteur-ton").value;
@@ -557,7 +695,7 @@ HTML_PAGE = """
         accompagnement.innerHTML = "<strong>Sérénité AI</strong> veille sur vos rappels du matin comme du soir dans un cadre calme et reposant.";
       } else {
         phrase.textContent = "Nous sommes là pour vous aider avec douceur et régularité : chaque petite prise compte pour votre bien-être.";
-        accompagnement.innerHTML = "<strong>Sérénité AI</strong> vous accompagne simplement pour organiser vos horaires de médicaments, retrouver votre espace personnel et garder l'esprit tranquille à chaque étape de la journée.";
+        accompagnement.innerHTML = "<strong>Sérénité AI</strong> vous accompagne simplement pour organiser vos horaires de médicaments, mieux comprendre votre suivi de santé et garder l'esprit tranquille à chaque étape.";
       }
     }
 
@@ -579,15 +717,19 @@ HTML_PAGE = """
     }
 
     function rendreMedicaments() {
-      const bandeau = document.getElementById("bandeau-utilisateur");
+      const identiteEl = document.getElementById("texte-identite-patient");
+      const compteurEl = document.getElementById("compteur-meds");
+
       if (utilisateurActif) {
-        bandeau.innerHTML =
-          "<span><strong>Patient :</strong> " + utilisateurActif.nom +
-          (utilisateurActif.age ? " (" + utilisateurActif.age + " ans)" : "") +
-          " • <strong>Sexe :</strong> " + (utilisateurActif.sexe || "") + "</span>" +
-          "<span><strong>Total :</strong> " + medicamentsListe.length + " médicament(s)</span>";
+        const nomCivilite = formaterCiviliteNom(utilisateurActif);
+        identiteEl.innerHTML =
+          "<strong>" + nomCivilite + "</strong>" +
+          (utilisateurActif.age ? " • " + utilisateurActif.age + " ans" : "") +
+          (utilisateurActif.maladie ? " • <em>" + utilisateurActif.maladie + "</em>" : "");
+        compteurEl.innerHTML = "<strong>" + medicamentsListe.length + "</strong> médicament(s)";
       } else {
-        bandeau.innerHTML = "<span>Compte actif : <strong>—</strong></span>";
+        identiteEl.innerHTML = "Patient : <strong>—</strong>";
+        compteurEl.innerHTML = "<strong>0</strong> médicament(s)";
       }
 
       const conteneur = document.getElementById("liste-medicaments");
@@ -603,7 +745,7 @@ HTML_PAGE = """
         div.innerHTML =
           "<div><span class='badge-heure'>" + m.heure_prevue + "</span><strong>" + m.nom + "</strong> <span class='sous-titre'>(" + m.frequence + ")</span></div>" +
           "<div style='display:flex;gap:8px;'>" +
-            "<button type='button' class='btn-rappel' onclick='testerAlerte(" + m.id + ")'>Rappel</button>" +
+            "<button type='button' class='btn-rappel' onclick='testerRappel(" + m.id + ")'>Rappel</button>" +
             "<button type='button' class='btn-suppr' onclick='supprimerMed(" + m.id + ")'>Supprimer</button>" +
           "</div>";
         conteneur.appendChild(div);
@@ -627,6 +769,7 @@ HTML_PAGE = """
       const nom = document.getElementById("reg-nom").value.trim();
       const age = document.getElementById("reg-age").value.trim();
       const sexe = document.getElementById("reg-sexe").value;
+      const maladie = document.getElementById("reg-maladie").value.trim();
       const mdp = document.getElementById("reg-mdp").value;
       const mdp2 = document.getElementById("reg-mdp2").value;
 
@@ -638,7 +781,7 @@ HTML_PAGE = """
       const res = await fetch("/api/inscription", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nom, age, sexe, mot_de_passe: mdp })
+        body: JSON.stringify({ nom, age, sexe, maladie, mot_de_passe: mdp })
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
@@ -694,11 +837,17 @@ HTML_PAGE = """
     });
 
     async function supprimerMed(id) {
+      if (minuteursReport[id]) {
+        clearTimeout(minuteursReport[id]);
+        delete minuteursReport[id];
+      }
       await fetch("/api/medicaments/" + id, { method: "DELETE" });
       await chargerSessionEtMeds(false);
     }
 
     async function deconnexion() {
+      Object.values(minuteursReport).forEach(t => clearTimeout(t));
+      minuteursReport = {};
       await fetch("/api/deconnexion", { method: "POST" });
       utilisateurActif = null;
       medicamentsListe = [];
@@ -706,21 +855,249 @@ HTML_PAGE = """
       allerEcran("compte");
     }
 
-    function testerAlerte(id) {
+    function testerRappel(id) {
       const m = medicamentsListe.find(item => item.id === id);
-      if (m) afficherAlerte(m);
+      if (m) ouvrirRappel(m, false);
     }
 
-    function afficherAlerte(m) {
-      const prenomOuNom = utilisateurActif && utilisateurActif.nom ? utilisateurActif.nom + ", " : "";
-      document.getElementById("titre-alerte").textContent = "Rappel de prise • Sérénité AI";
-      document.getElementById("texte-alerte").innerHTML =
-        prenomOuNom + "il est <strong>" + m.heure_prevue + "</strong> : il est temps de prendre <strong>" + m.nom + "</strong>.";
-      document.getElementById("voile-alerte").classList.add("visible");
+    function ouvrirRappel(m, estRappelDeSuivi5Min) {
+      rappelEnCours = m;
+      const civiliteNom = formaterCiviliteNom(utilisateurActif);
+      const entete = civiliteNom ? ("<strong>" + civiliteNom + "</strong>, ") : "";
+
+      document.getElementById("titre-rappel").textContent = estRappelDeSuivi5Min
+        ? "Nouveau rappel (5 min après)"
+        : "Rappel de prise • Sérénité AI";
+
+      document.getElementById("texte-rappel").innerHTML =
+        entete + "il est <strong>" + m.heure_prevue + "</strong> : il est temps de prendre votre médicament <strong>" + m.nom + "</strong>.";
+
+      document.getElementById("zone-question-rappel").style.display = "block";
+      document.getElementById("zone-reponse-rappel").style.display = "none";
+      document.getElementById("voile-rappel").classList.add("visible");
     }
 
-    function fermerAlerte() {
-      document.getElementById("voile-alerte").classList.remove("visible");
+    function repondrePris(aPris) {
+      const civiliteNom = formaterCiviliteNom(utilisateurActif) || "vous";
+      const medNom = rappelEnCours ? rappelEnCours.nom : "votre médicament";
+      const medId = rappelEnCours ? rappelEnCours.id : null;
+
+      document.getElementById("zone-question-rappel").style.display = "none";
+      const zoneRep = document.getElementById("zone-reponse-rappel");
+      const msgEl = document.getElementById("message-reponse-rappel");
+
+      if (aPris) {
+        if (medId && minuteursReport[medId]) {
+          clearTimeout(minuteursReport[medId]);
+          delete minuteursReport[medId];
+        }
+        msgEl.innerHTML =
+          "<strong>Bravo " + civiliteNom + " !</strong> Vous avez pris <strong>" + medNom + "</strong>. " +
+          "Chaque prise respectée renforce votre santé et montre votre belle régularité. Continuez ainsi, vous êtes sur la bonne voie !";
+        msgEl.style.color = "#0f6e68";
+      } else {
+        msgEl.innerHTML =
+          "<strong>C'est dommage " + civiliteNom + "...</strong> Repousser ou oublier <strong>" + medNom + "</strong> " +
+          "casse le rythme de votre traitement et affaiblit votre suivi. Ne laissez pas l'oubli prendre le dessus : " +
+          "<strong>un autre rappel vous sera envoyé dans 5 minutes</strong>.";
+        msgEl.style.color = "#991b1b";
+
+        if (rappelEnCours) {
+          const copieMed = { ...rappelEnCours };
+          if (minuteursReport[copieMed.id]) {
+            clearTimeout(minuteursReport[copieMed.id]);
+          }
+          minuteursReport[copieMed.id] = setTimeout(() => {
+            ouvrirRappel(copieMed, true);
+          }, 5 * 60 * 1000);
+        }
+      }
+
+      zoneRep.style.display = "block";
+    }
+
+    function fermerRappel() {
+      document.getElementById("voile-rappel").classList.remove("visible");
+      rappelEnCours = null;
+    }
+
+    function genererInfosMaladie(maladieBrute) {
+      const texte = (maladieBrute || "").trim();
+      const m = texte.toLowerCase();
+
+      if (!texte) {
+        return {
+          titre: "Connaissez plus sur votre santé",
+          intro: "Aucune maladie précise n'a été saisie sur votre profil. Voici un guide général pour mieux suivre votre traitement.",
+          blocs: [
+            {
+              titre: "Symptômes et signaux à observer",
+              items: [
+                "Notez toute apparition ou changement de symptômes (fatigue inhabituelle, douleur, gêne).",
+                "Observez si certains signes reviennent à des moments précis de la journée."
+              ]
+            },
+            {
+              titre: "Comment être traité et suivi",
+              items: [
+                "Suivez strictement l'ordonnance et les doses indiquées par votre médecin.",
+                "N'arrêtez ni ne modifiez un traitement sans avis médical."
+              ]
+            },
+            {
+              titre: "Conseils quotidiens",
+              items: [
+                "Gardez une routine régulière (hydratation, sommeil, repas équilibrés).",
+                "Préparez vos questions avant chaque consultation médicale."
+              ]
+            }
+          ]
+        };
+      }
+
+      if (m.includes("diab")) {
+        return {
+          titre: "Comprendre : " + texte,
+          intro: "Le diabète correspond à un taux de sucre (glycémie) dans le sang trop élevé de façon durable, nécessitant un suivi régulier.",
+          blocs: [
+            {
+              titre: "Symptômes fréquents",
+              items: [
+                "Soif importante et envies d'uriner plus fréquentes.",
+                "Fatigue persistante, vision parfois trouble ou cicatrisation plus lente.",
+                "En cas de baisse de sucre : tremblements, sueurs froides, vertiges ou faim soudaine."
+              ]
+            },
+            {
+              titre: "Comment être traité",
+              items: [
+                "Traitements médicamenteux ou insuline prescrits selon le type de diabète.",
+                "Surveillance régulière de la glycémie selon les consignes médicales."
+              ]
+            },
+            {
+              titre: "Conseils quotidiens & prévention",
+              items: [
+                "Privilégiez des repas équilibrés à heures régulières (fibres, légumes, glucides maîtrisés).",
+                "Marchez ou bougez régulièrement selon vos capacités.",
+                "Surveillez vos pieds chaque jour et gardez toujours de quoi corriger une hypoglycémie."
+              ]
+            }
+          ]
+        };
+      }
+
+      if (m.includes("tension") || m.includes("hypertension") || m.includes("cardio") || m.includes("coeur") || m.includes("cœur")) {
+        return {
+          titre: "Comprendre : " + texte,
+          intro: "L'hypertension artérielle et les troubles cardiovasculaires demandent une régularité attentive dans la prise des médicaments.",
+          blocs: [
+            {
+              titre: "Symptômes et signaux d'alerte",
+              items: [
+                "Souvent silencieuse au quotidien, d'où l'importance de ne pas négliger le traitement.",
+                "Peut parfois s'accompagner de maux de tête, vertiges, bourdonnements d'oreilles ou essoufflement."
+              ]
+            },
+            {
+              titre: "Comment être traité",
+              items: [
+                "Prise régulière des médicaments antihypertenseurs ou protecteurs cardiovasculaires.",
+                "Contrôle périodique de la tension artérielle au repos."
+              ]
+            },
+            {
+              titre: "Conseils quotidiens & prévention",
+              items: [
+                "Réduisez l'excès de sel dans l'alimentation et limitez les plats très salés.",
+                "Gérez le stress par des moments de calme et de respiration.",
+                "Évitez le tabac et maintenez une activité physique douce et régulière."
+              ]
+            }
+          ]
+        };
+      }
+
+      if (m.includes("asthm") || m.includes("respir") || m.includes("bronch")) {
+        return {
+          titre: "Comprendre : " + texte,
+          intro: "Les troubles respiratoires comme l'asthme traduisent une sensibilité ou une inflammation des bronches.",
+          blocs: [
+            {
+              titre: "Symptômes fréquents",
+              items: [
+                "Essoufflement, sensation d'oppression ou sifflements dans la poitrine.",
+                "Toux, souvent plus présente la nuit, au réveil ou à l'effort."
+              ]
+            },
+            {
+              titre: "Comment être traité",
+              items: [
+                "Traitement de fond régulier pour apaiser l'inflammation des bronches.",
+                "Traitement de secours à garder accessible si prescrit par le médecin."
+              ]
+            },
+            {
+              titre: "Conseils quotidiens & prévention",
+              items: [
+                "Identifiez et limitez vos déclencheurs (poussière, fumée, air froid, allergènes, efforts intenses).",
+                "Vérifiez la bonne technique d'inhalation avec votre médecin ou pharmacien."
+              ]
+            }
+          ]
+        };
+      }
+
+      return {
+        titre: "Comprendre : " + texte,
+        intro: "Voici les repères essentiels pour mieux comprendre « " + texte + " » et organiser votre suivi au quotidien.",
+        blocs: [
+          {
+            titre: "Symptômes à surveiller",
+            items: [
+              "Repérez les manifestations habituelles liées à « " + texte + " » et leur intensité.",
+              "Consultez rapidement si un symptôme s'aggrave ou devient inhabituel."
+            ]
+          },
+          {
+            titre: "Comment être traité",
+            items: [
+              "Respectez les horaires et doses de vos médicaments prescrits pour « " + texte + " ».",
+              "Faites le point régulièrement avec votre médecin sur l'efficacité et la tolérance du traitement."
+            ]
+          },
+          {
+            titre: "Conseils quotidiens & accompagnement",
+            items: [
+              "Adoptez un rythme stable (sommeil réparateur, bonne hydratation, pauses).",
+              "Notez vos questions à poser lors de votre prochain rendez-vous médical."
+            ]
+          }
+        ]
+      };
+    }
+
+    function ouvrirFicheMaladie() {
+      const maladie = utilisateurActif ? utilisateurActif.maladie : "";
+      const civiliteNom = formaterCiviliteNom(utilisateurActif);
+      const infos = genererInfosMaladie(maladie);
+
+      document.getElementById("titre-fiche-maladie").textContent = infos.titre;
+      document.getElementById("intro-fiche-maladie").innerHTML =
+        (civiliteNom ? "<strong>" + civiliteNom + "</strong> — " : "") + infos.intro;
+
+      const conteneur = document.getElementById("contenu-fiche-maladie");
+      conteneur.innerHTML = infos.blocs.map(b =>
+        "<div class='bloc-info-maladie'><h4>" + b.titre + "</h4><ul>" +
+        b.items.map(it => "<li>" + it + "</li>").join("") +
+        "</ul></div>"
+      ).join("");
+
+      document.getElementById("voile-maladie").classList.add("visible");
+    }
+
+    function fermerFicheMaladie() {
+      document.getElementById("voile-maladie").classList.remove("visible");
     }
 
     function verifierHeure() {
@@ -734,7 +1111,7 @@ HTML_PAGE = """
           const cle = m.id + "-" + heureActuelle;
           if (derniereAlerteCle !== cle) {
             derniereAlerteCle = cle;
-            afficherAlerte(m);
+            ouvrirRappel(m, false);
             break;
           }
         }
@@ -762,7 +1139,7 @@ def api_etat():
 
     with get_db() as conn:
         user = conn.execute(
-            "SELECT id, nom, age, sexe FROM utilisateurs WHERE id = ?",
+            "SELECT id, nom, age, sexe, maladie FROM utilisateurs WHERE id = ?",
             (user_id,),
         ).fetchone()
         if not user:
@@ -786,6 +1163,7 @@ def api_inscription():
     nom = (data.get("nom") or "").strip()
     age = (data.get("age") or "").strip()
     sexe = (data.get("sexe") or "Femme").strip()
+    maladie = (data.get("maladie") or "").strip()
     mdp = data.get("mot_de_passe") or ""
 
     if not nom or not mdp:
@@ -801,10 +1179,10 @@ def api_inscription():
 
         cur = conn.execute(
             """
-            INSERT INTO utilisateurs (nom, age, sexe, mot_de_passe_hash, created_at)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO utilisateurs (nom, age, sexe, maladie, mot_de_passe_hash, created_at)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (nom, age, sexe, generate_password_hash(mdp), datetime.utcnow().isoformat()),
+            (nom, age, sexe, maladie, generate_password_hash(mdp), datetime.utcnow().isoformat()),
         )
         session["utilisateur_id"] = cur.lastrowid
 
